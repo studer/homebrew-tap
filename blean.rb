@@ -1,31 +1,32 @@
 class Blean < Formula
   desc "Experimental independent checker for Lean proofs written in Blood"
   homepage "https://github.com/querygraph/blean"
-  url "https://github.com/querygraph/blean.git",
-      revision: "e9a2bf880465e8afc15d3af4238d7e4870863145"
+  url "https://github.com/querygraph/blean/archive/e9a2bf880465e8afc15d3af4238d7e4870863145.tar.gz"
   version "0.1.0.20261229"
+  sha256 "b8925ef5490d085db951497e7bb28df75ccd08152648e89791fa591244f3dfd8"
   license "Apache-2.0"
+  revision 1
 
   depends_on arch: :arm64
   depends_on macos: :sequoia
 
-  # Keep the compiler and its standard library at the exact version
-  # specified by package.blood at the pinned revision.
+  # Override the snapshot's 0.0.25 pin with a tested compiler and matching std-store.
   resource "blood" do
-    url "https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-macos-arm64.tar.gz"
-    sha256 "d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566"
+    url "https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-macos-arm64.tar.gz"
+    sha256 "67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1"
   end
 
+  deny_network_access! [:build, :test]
+
   def install
-    compiler = buildpath/".tools/blood-0.0.25-macos-arm64"
-    compiler.mkpath
+    compiler = buildpath/".tools"
     resource("blood").stage do
-      compiler.install Dir["*"]
+      compiler.install "blood", "blood-dev", "std-store"
     end
 
-    ENV.prepend_path "PATH", compiler
     ENV["BLOOD_TOOLCHAIN"] = "local"
-    system compiler/"blood", "build", "--release", "-o", "blean"
+    ENV["BLOOD_OFFLINE"] = "1"
+    system "sh", "tools/blood.sh", "build", "--release", "-o", buildpath/"blean"
     bin.install "blean"
   end
 
